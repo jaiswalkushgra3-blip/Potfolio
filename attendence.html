@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Attendance Management</title>
+</head>
+<body style="background-color: #eef2f5; color: #1e293b; font-family: Arial, sans-serif; margin: 0; padding: 16px;">
+
+    <!-- Header -->
+    <div style="max-width: 700px; margin: 0 auto 16px auto; background-color: #0f766e; color: #ffffff; padding: 16px; border-radius: 6px;">
+        <h2 style="margin: 0 0 4px 0;">ABC College - Attendance System</h2>
+        <p style="margin: 0; font-size: 14px; color: #ccfbf1;">Add students and mark their attendance</p>
+    </div>
+
+    <!-- Main Container -->
+    <div style="max-width: 700px; margin: 0 auto; background-color: #ffffff; padding: 18px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+
+        <!-- Add Student Form -->
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;">
+            <input type="text" id="student-input" placeholder="Enter student name" 
+                   onkeydown="if(event.key==='Enter') addStudent()"
+                   style="flex: 1 1 220px; padding: 10px; border: 1px solid #94a3b8; border-radius: 4px; font-size: 15px; box-sizing: border-box;">
+            <button onclick="addStudent()" 
+                    style="flex: 0 0 auto; background-color: #0f766e; color: #ffffff; border: none; padding: 10px 18px; font-size: 15px; font-weight: bold; border-radius: 4px; cursor: pointer;">
+                Add Student
+            </button>
+        </div>
+
+        <!-- Status / Error Message -->
+        <p id="status-msg" style="margin: 0 0 14px 0; font-size: 14px; font-weight: bold; color: #0f766e;"></p>
+
+        <!-- Summary Cards -->
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px;">
+            <div style="flex: 1 1 150px; background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 4px; padding: 12px; text-align: center;">
+                <div style="font-size: 12px; color: #166534;">Present</div>
+                <div id="present-count" style="font-size: 22px; font-weight: bold; color: #15803d; margin-top: 4px;">0</div>
+            </div>
+            <div style="flex: 1 1 150px; background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 4px; padding: 12px; text-align: center;">
+                <div style="font-size: 12px; color: #991b1b;">Absent</div>
+                <div id="absent-count" style="font-size: 22px; font-weight: bold; color: #dc2626; margin-top: 4px;">0</div>
+            </div>
+            <div style="flex: 1 1 150px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 12px; text-align: center;">
+                <div style="font-size: 12px; color: #64748b;">Total Students</div>
+                <div id="total-count" style="font-size: 22px; font-weight: bold; color: #0f172a; margin-top: 4px;">0</div>
+            </div>
+        </div>
+
+        <!-- Student List -->
+        <div id="student-list" style="display: flex; flex-direction: column; gap: 8px;">
+            <!-- Students will be added here by JavaScript -->
+        </div>
+
+        <p id="empty-msg" style="margin: 20px 0 0 0; text-align: center; color: #94a3b8; font-size: 14px;">
+            No students added yet. Enter a name above to begin.
+        </p>
+    </div>
+
+    <script>
+        // Simple array to store students
+        // Each student: { id, name, status: "present" | "absent" | null }
+        let students = [];
+        let nextId = 1;
+
+        function addStudent() {
+            const input = document.getElementById("student-input");
+            const statusMsg = document.getElementById("status-msg");
+            const name = input.value.trim();
+
+            if (!name) {
+                statusMsg.style.color = "#dc2626";
+                statusMsg.innerText = "Please enter a student name.";
+                return;
+            }
+
+            // Check for duplicate name (optional but useful)
+            const exists = students.some(s => s.name.toLowerCase() === name.toLowerCase());
+            if (exists) {
+                statusMsg.style.color = "#dc2626";
+                statusMsg.innerText = "This student is already in the list.";
+                return;
+            }
+
+            students.push({
+                id: nextId++,
+                name: name,
+                status: null          // not marked yet
+            });
+
+            input.value = "";
+            statusMsg.style.color = "#0f766e";
+            statusMsg.innerText = `"${name}" added successfully.`;
+            render();
+        }
+
+        function markPresent(id) {
+            const student = students.find(s => s.id === id);
+            if (student) {
+                student.status = "present";
+                render();
+            }
+        }
+
+        function markAbsent(id) {
+            const student = students.find(s => s.id === id);
+            if (student) {
+                student.status = "absent";
+                render();
+            }
+        }
+
+        function removeStudent(id) {
+            students = students.filter(s => s.id !== id);
+            render();
+        }
+
+        function render() {
+            const listDiv = document.getElementById("student-list");
+            const emptyMsg = document.getElementById("empty-msg");
+            const presentCount = document.getElementById("present-count");
+            const absentCount = document.getElementById("absent-count");
+            const totalCount = document.getElementById("total-count");
+
+            // Clear previous list
+            listDiv.innerHTML = "";
+
+            if (students.length === 0) {
+                emptyMsg.style.display = "block";
+            } else {
+                emptyMsg.style.display = "none";
+            }
+
+            let present = 0;
+            let absent = 0;
+
+            students.forEach(student => {
+                if (student.status === "present") present++;
+                if (student.status === "absent") absent++;
+
+                // Create one row for each student
+                const row = document.createElement("div");
+                row.style.cssText = "display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px;";
+
+                // Name
+                const nameSpan = document.createElement("span");
+                nameSpan.style.cssText = "flex: 1 1 140px; font-weight: bold; font-size: 15px;";
+                nameSpan.innerText = student.name;
+                row.appendChild(nameSpan);
+
+                // Status badge
+                const statusBadge = document.createElement("span");
+                statusBadge.style.cssText = "padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold;";
+                if (student.status === "present") {
+                    statusBadge.innerText = "Present";
+                    statusBadge.style.backgroundColor = "#dcfce7";
+                    statusBadge.style.color = "#166534";
+                } else if (student.status === "absent") {
+                    statusBadge.innerText = "Absent";
+                    statusBadge.style.backgroundColor = "#fee2e2";
+                    statusBadge.style.color = "#991b1b";
+                } else {
+                    statusBadge.innerText = "Not marked";
+                    statusBadge.style.backgroundColor = "#e2e8f0";
+                    statusBadge.style.color = "#475569";
+                }
+                row.appendChild(statusBadge);
+
+                // Present button
+                const presentBtn = document.createElement("button");
+                presentBtn.innerText = "Present";
+                presentBtn.onclick = () => markPresent(student.id);
+                presentBtn.style.cssText = "background-color: #16a34a; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 13px;";
+                row.appendChild(presentBtn);
+
+                // Absent button
+                const absentBtn = document.createElement("button");
+                absentBtn.innerText = "Absent";
+                absentBtn.onclick = () => markAbsent(student.id);
+                absentBtn.style.cssText = "background-color: #dc2626; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 13px;";
+                row.appendChild(absentBtn);
+
+                // Remove button
+                const removeBtn = document.createElement("button");
+                removeBtn.innerText = "Remove";
+                removeBtn.onclick = () => removeStudent(student.id);
+                removeBtn.style.cssText = "background-color: #64748b; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 13px;";
+                row.appendChild(removeBtn);
+
+                listDiv.appendChild(row);
+            });
+
+            // Update counts
+            presentCount.innerText = present;
+            absentCount.innerText = absent;
+            totalCount.innerText = students.length;
+        }
+
+        // Initial render
+        render();
+    </script>
+</body>
+</html>
